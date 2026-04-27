@@ -1,0 +1,115 @@
+services:
+
+  # ─────────────────────────────────────
+  # Nginx (Reverse Proxy)
+  # ─────────────────────────────────────
+  # Entry point for all traffic
+  # Sits in front of FastAPI
+  nginx:
+    image: nginx:alpine
+    ports:
+      - "80:80"              # Expose port 80 to host
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro  # Our config
+    depends_on:
+      - app                   # Wait for app to start
+    restart: always
+
+  # ─────────────────────────────────────
+  # FastAPI Application
+  # ─────────────────────────────────────
+  app:
+    build: .                  # Build from Dockerfile
+    env_file:
+      - .env                  # Load environment variables
+    depends_on:
+      db:
+        condition: service_healthy   # Wait for DB to be ready
+      redis:
+        condition: service_healthy
+    restart: always
+
+  # ─────────────────────────────────────
+  # Celery Worker (Background Tasks)
+  # ─────────────────────────────────────
+  # Same code as app, but runs Celery instead of FastAPI
+  celery_worker:
+    build: .
+    command: celery -A app.tasks.celery_app worker --loglevel=info
+    env_file:
+      - .env
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: always
+
+  # ─────────────────────────────────────
+  # PostgreSQL Database
+  # ─────────────────────────────────────
+  db:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data  # Persist data
+    ports:
+      - "5432:5432"           # Expose for local tools (pgAdmin)
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: always
+
+  # ─────────────────────────────────────
+  # Redis (Cache + Queue Broker)
+  # ─────────────────────────────────────
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: always
+
+  # ─────────────────────────────────────
+  # Zookeeper (Kafka dependency)
+  # ─────────────────────────────────────
+  # Kafka needs Zookeeper for coordination
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.5.0
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    restart: always
+
+  # ─────────────────────────────────────
+  # Kafka (Event Streaming)
+  # ─────────────────────────────────────
+  kafka:
+    image: confluentinc/cp-kafka:7.5.0
+    ports:
+      - "9092:9092"
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:29092,PLAINTEXT_HOST://localhost:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+    depends_on:
+      - zookeeper
+    restart: always
+
+volumes:
+  postgres_data:
+  redis_data:
