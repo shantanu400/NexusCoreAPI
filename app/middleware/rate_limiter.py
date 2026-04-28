@@ -1,6 +1,7 @@
 """
 Rate Limiting Middleware
 ========================
+Module: NexusCoreAPI - Rate Limiting & Security Protection
 
 WHAT:
   Limits how many requests a client can make in a time window.

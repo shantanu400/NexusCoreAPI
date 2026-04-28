@@ -38,15 +38,23 @@ class RedisClient:
         """
         Called once when app starts.
         Creates connection pool to Redis.
+        
+        GRACEFUL DEGRADATION:
+        If Redis is down, app continues without caching.
         """
-        cls._client = redis.from_url(
-            settings.redis_url,
-            encoding="utf-8",
-            decode_responses=True,
-        )
-        # Test connection
-        await cls._client.ping()
-        logger.info("✅ Redis connected")
+        try:
+            cls._client = redis.from_url(
+                settings.redis_url,
+                encoding="utf-8",
+                decode_responses=True,
+            )
+            # Test connection
+            await cls._client.ping()
+            logger.info("✅ Redis connected")
+        except Exception as e:
+            logger.warning(f"⚠️ Redis connection failed: {str(e)}")
+            logger.warning("App will continue without Redis caching")
+            cls._client = None
 
     @classmethod
     async def disconnect(cls):

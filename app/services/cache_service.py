@@ -1,6 +1,7 @@
 """
 Cache Service
 ==============
+Service: NexusCoreAPI - Redis Caching & Performance Module
 
 HOW CACHING WORKS IN OUR APP:
 

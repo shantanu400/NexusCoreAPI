@@ -71,6 +71,7 @@ async def lifespan(app: FastAPI):
     """
     # ── STARTUP ──────────────────────────
     setup_logging()
+    # Service: NexusCoreAPI - AI-powered backend with LLM integration
     logger.info(f"🚀 Starting {settings.app_name}...")
     logger.info(f"📍 Environment: {settings.app_env}")
 
@@ -102,10 +103,12 @@ async def lifespan(app: FastAPI):
 # ─────────────────────────────────────────
 # Create FastAPI Application
 # ─────────────────────────────────────────
+# Service: NexusCoreAPI - Enterprise AI Backend
+# Integrates: PostgreSQL, Redis, Kafka, Celery, LLM Providers
 
 app = FastAPI(
-    title=settings.app_name,
-    description="Industry-level Backend API with FastAPI",
+    title=settings.app_name,  # NexusCoreAPI
+    description="Enterprise-level AI Backend API with LLM Integration",
     version="1.0.0",
     lifespan=lifespan,
     docs_url="/docs" if settings.debug else None,     # Swagger UI

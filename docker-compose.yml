@@ -1,9 +1,16 @@
+# ═══════════════════════════════════════════════════════════════════
+# NexusCoreAPI - Docker Compose Configuration
+# ═══════════════════════════════════════════════════════════════════
+# Enterprise AI Backend with LLM Integration
+# Services: FastAPI, PostgreSQL, Redis, Kafka, Celery
+# ═══════════════════════════════════════════════════════════════════
+
 services:
 
   # ─────────────────────────────────────
   # Nginx (Reverse Proxy)
   # ─────────────────────────────────────
-  # Entry point for all traffic
+  # Entry point for all NexusCoreAPI traffic
   # Sits in front of FastAPI
   nginx:
     image: nginx:alpine
@@ -18,6 +25,8 @@ services:
   # ─────────────────────────────────────
   # FastAPI Application
   # ─────────────────────────────────────
+  # Service: NexusCoreAPI - Enterprise AI Backend
+  # Handles: AI requests, user auth, LLM integration
   app:
     build: .                  # Build from Dockerfile
     env_file:
@@ -32,6 +41,8 @@ services:
   # ─────────────────────────────────────
   # Celery Worker (Background Tasks)
   # ─────────────────────────────────────
+  # Service: NexusCoreAPI Background Task Queue
+  # Handles: Email, image processing, async jobs
   # Same code as app, but runs Celery instead of FastAPI
   celery_worker:
     build: .
@@ -48,6 +59,7 @@ services:
   # ─────────────────────────────────────
   # PostgreSQL Database
   # ─────────────────────────────────────
+  # Service: NexusCoreAPI Database - Stores users, AI requests, LLM models
   db:
     image: postgres:15-alpine
     environment:
@@ -68,6 +80,8 @@ services:
   # ─────────────────────────────────────
   # Redis (Cache + Queue Broker)
   # ─────────────────────────────────────
+  # Service: NexusCoreAPI Caching & Message Broker
+  # Used by: Celery (task queue), Cache Service (Redis), Rate Limiter
   redis:
     image: redis:7-alpine
     ports:
@@ -95,6 +109,8 @@ services:
   # ─────────────────────────────────────
   # Kafka (Event Streaming)
   # ─────────────────────────────────────
+  # Service: NexusCoreAPI Event Streaming
+  # Publishes: user-events, ai-events for analytics & monitoring
   kafka:
     image: confluentinc/cp-kafka:7.5.0
     ports:

@@ -1,6 +1,7 @@
 """
 Authentication Service
 ======================
+Service: NexusCoreAPI - Authentication & Authorization Module
 
 BUSINESS LOGIC for authentication:
 - Registration rules
@@ -93,7 +94,7 @@ class AuthService:
             username=username,
             hashed_password=hashed,
             full_name=data.full_name,
-            role=UserRole.USER,
+            role=UserRole.USER,   # Assigned to user what kind of role this user will be having using the the ENUM class UserRole
         )
 
         user = await self.user_repo.create(user)

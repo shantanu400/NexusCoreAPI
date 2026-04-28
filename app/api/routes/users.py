@@ -1,9 +1,10 @@
 """
 User Routes
 ============
+Endpoint: NexusCoreAPI - User Management & Profile API
 
 ENDPOINTS:
-  GET    /users/me         → get my own profile
+  GET    /users/me         → get my own profile (uses NexusCoreAPI Cache Service)
   GET    /users            → list all users (admin only)
   GET    /users/{user_id}  → get specific user
   PATCH  /users/{user_id}  → update user
@@ -148,6 +149,7 @@ async def update_user(
     data: UserUpdate,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
+    redis: aioredis.Redis = Depends(get_redis),
 ):
     """
     Update user profile.
@@ -156,6 +158,9 @@ async def update_user(
     - Users can update their OWN profile
     - Admin can update ANYONE
     - Regular user CANNOT update other users
+
+    CACHE INVALIDATION:
+    After updating, invalidate the cache so next GET returns fresh data.
 
     WHY PATCH (not PUT)?
     PATCH = partial update (send only changed fields)
@@ -171,6 +176,13 @@ async def update_user(
             data=data,
             current_user=current_user,
         )
+        
+        # Invalidate cache after update
+        cache = CacheService(redis)
+        cache_key = f"user:{user_id}"
+        await cache.delete(cache_key)
+        logger.info(f"Cache invalidated for user {user_id} after update")
+        
         return user
     except AppException as e:
         raise HTTPException(status_code=e.status_code, detail=e.detail)
@@ -181,6 +193,7 @@ async def deactivate_user(
     user_id: int,
     current_user: User = Depends(require_role(UserRole.ADMIN)),
     db: AsyncSession = Depends(get_db),
+    redis: aioredis.Redis = Depends(get_redis),
 ):
     """
     Deactivate user (ADMIN ONLY).
@@ -194,6 +207,9 @@ async def deactivate_user(
       - Recovery if mistake
       - Analytics
 
+    CACHE INVALIDATION:
+    After deactivating, invalidate cache so next GET returns updated state.
+
     INDUSTRY PRACTICE:
     Most companies use soft delete for user data.
     """
@@ -203,6 +219,13 @@ async def deactivate_user(
             user_id=user_id,
             current_user=current_user,
         )
+        
+        # Invalidate cache after deactivation
+        cache = CacheService(redis)
+        cache_key = f"user:{user_id}"
+        await cache.delete(cache_key)
+        logger.info(f"Cache invalidated for user {user_id} after deactivation")
+        
         return user
     except AppException as e:
         raise HTTPException(status_code=e.status_code, detail=e.detail)

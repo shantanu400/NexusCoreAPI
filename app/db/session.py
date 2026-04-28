@@ -1,6 +1,7 @@
 """
 Database Session Management
 ============================
+Module: NexusCoreAPI - PostgreSQL Database Connection & Session Management
 
 WHAT THIS DOES:
 - Creates async database engine (connection to PostgreSQL)

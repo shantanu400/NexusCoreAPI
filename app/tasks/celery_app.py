@@ -1,3 +1,4 @@
+# Service: NexusCoreAPI - Background Task Queue (Celery) Setup
 # WHY CELERY?
 
 # Imagine user registers → we need to:

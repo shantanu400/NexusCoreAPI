@@ -41,7 +41,10 @@ def setup_logging():
     settings = get_settings()
 
     # Determine log level based on environment
+    # If settings.debug is True, logs will include everything from DEBUG and above (DEBUG, INFO, WARNING, ERROR, CRITICAL).
     log_level = logging.DEBUG if settings.debug else logging.INFO
+
+    
 
     # Log format
     # %(asctime)s     → timestamp

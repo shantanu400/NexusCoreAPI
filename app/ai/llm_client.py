@@ -41,8 +41,9 @@ class LLMClient:
       LLM_PROVIDER=gemini  → Google Gemini API (default: gemini-flash-latest)
     """
 
-    def __init__(self):
-        self.provider = settings.llm_provider.lower()  # "openai" or "gemini"
+    def __init__(self, provider: str = None):
+        # If no provider specified, use from settings (backward compatible)
+        self.provider = (provider or get_settings().llm_provider).lower()
 
         if self.provider == "gemini":
             # New google-genai SDK - supports native async
@@ -50,13 +51,15 @@ class LLMClient:
             self.gemini_client = genai.Client(api_key=settings.gemini_api_key)
             self.default_model = settings.gemini_model
             logger.info(f"LLM provider: Gemini | model: {self.default_model}")
-        else:
+        elif self.provider == "openai":
             self.openai_client = openai.AsyncOpenAI(
                 api_key=settings.openai_api_key,
                 timeout=30.0,
             )
             self.default_model = settings.llm_model
             logger.info(f"LLM provider: OpenAI | model: {self.default_model}")
+        else:
+            raise ValueError(f"Unsupported LLM provider: {self.provider}")
 
     async def chat_completion(
         self,
@@ -161,9 +164,7 @@ class LLMClient:
     ) -> dict:
         try:
             # Enhance system prompt to guide complete responses
-            enhanced_system_prompt = f"""{system_prompt}
-
-IMPORTANT: Provide complete, coherent answers. Conclude your thoughts properly with complete sentences. Never cut off mid-thought."""
+            enhanced_system_prompt = f"""{system_prompt} IMPORTANT: Provide complete, coherent answers. Conclude your thoughts properly with complete sentences. Never cut off mid-thought."""
             
             # Native async call with new google-genai SDK
             response = await self.gemini_client.aio.models.generate_content(
@@ -222,8 +223,8 @@ IMPORTANT: Provide complete, coherent answers. Conclude your thoughts properly w
     # ─────────────────────────────────────────
 
     def _estimate_cost(self, model: str, tokens: int) -> float:
-        """Rough cost estimation per 1k tokens."""
-        rates_per_1k_tokens = {
+        """Rough cost estimation per 10k tokens."""
+        rates_per_10k_tokens = {
             # OpenAI
             "gpt-4": 0.03,
             "gpt-4-turbo": 0.01,
@@ -234,5 +235,5 @@ IMPORTANT: Provide complete, coherent answers. Conclude your thoughts properly w
             "gemini-1.5-pro": 0.0035,
             "gemini-pro": 0.0005,
         }
-        rate = rates_per_1k_tokens.get(model, 0.001)
-        return (tokens / 1000) * rate
+        rate = rates_per_10k_tokens.get(model, 0.001)
+        return (tokens / 10000) * rate

@@ -1,6 +1,7 @@
 """
 Authentication Routes
 ======================
+Endpoint: NexusCoreAPI - User Authentication & Authorization
 
 ENDPOINTS:
   POST /auth/register  → create new account
@@ -32,6 +33,7 @@ from app.schemas.auth import (
 from app.schemas.user import UserResponse
 from app.services.auth_service import AuthService
 from app.core.exceptions import AppException
+from app.tasks.email_tasks import send_welcome_email
 
 logger = logging.getLogger(__name__)
 
@@ -95,6 +97,13 @@ async def register(
     try:
         service = AuthService(db)
         user = await service.register(data)
+        
+        # ✅ SEND WELCOME EMAIL IN BACKGROUND VIA CELERY
+        # This returns IMMEDIATELY (doesn't wait for email to send)
+        # Task is queued to Redis, Celery worker picks it up later
+        send_welcome_email.delay(user.email, user.full_name)
+        logger.info(f"Welcome email task queued for {user.email}")
+        
         return user
     except AppException as e:
         raise HTTPException(status_code=e.status_code, detail=e.detail)

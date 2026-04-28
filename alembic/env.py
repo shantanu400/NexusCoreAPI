@@ -74,7 +74,7 @@ target_metadata = Base.metadata
 # Use SYNC url for Alembic (Alembic doesn't support async)
 database_url = os.getenv(
     "DATABASE_URL_SYNC",
-    "postgresql://postgres:postgres@localhost:5432/myapp"
+    "postgresql://postgres:postgres@localhost:5432/nexuscore_api"  # NexusCoreAPI DB
 )
 config.set_main_option("sqlalchemy.url", database_url)
 

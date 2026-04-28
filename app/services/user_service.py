@@ -1,6 +1,7 @@
 """
 User Service
 =============
+Service: NexusCoreAPI - User Management Module
 
 Business logic for user management:
 - Get user profile
